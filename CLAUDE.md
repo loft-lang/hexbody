@@ -24,8 +24,7 @@ the geometry itself**. Split out of `crawler` 2026-07-23; `crawler` is its first
   and record the fork where it belongs (`plans/m0-roundtrip/DESIGN.md` §10 is the pattern) rather than
   stalling on it or quietly picking one.
 - **loft is upstream and consumer-only** — hexbody never fixes loft. Toolchain defects go to
-  crawler's `LOFT-HANDOFF.md` / `FILING.md`, never into a hexbody plan. The
-  `stores not freed at program exit` warning on every run is one of these: known, loft-side.
+  crawler's `LOFT-HANDOFF.md` / `FILING.md`, never into a hexbody plan.
 - **PUSHING IS ALWAYS ALLOWED — it is a SAFETY FEATURE, not a commitment.** (User, 2026-07-24,
   replacing the old *"commit and push only when asked"*.) Work that is pushed is backed up,
   reviewable and revertible; work sitting in a dirty tree is none of those. So push when a step is
@@ -180,8 +179,8 @@ a file in `tests/` cannot `use` a module in `src/` (*"Library 'hexform' not foun
 - **`v[i]` with a negative `i` reads from the END — it does not return null.** A running heading
   `h = h0 + Σ turn` goes negative routinely (turns are `−5..6`), so `table[h]` silently returns the
   wrong vector. **Normalise to `0..11` first**: `((h % 12) + 12) % 12`.
-- **Loop variables must be distinctly named per function** — two loops over different element
-  types sharing a name is a compile error, and same-type reuse across a function is one slot.
+- **A loop variable ends at its loop's `}`** — sequential loops may reuse short names (`i`, `e`,
+  `n`), while nested same-name loops or shadowing a live outer local are rejected.
 - **UPPER_CASE locals warn** unless declared `const`. File-scope constants are `UPPER_CASE`.
 - `text`, never `string`. Match arms use `=>`, never `->`. No nested `fn`.
 - Scalars and vectors are **non-null by default**; write `?` only where null is genuinely wanted,
@@ -190,25 +189,19 @@ a file in `tests/` cannot `use` a module in `src/` (*"Library 'hexform' not foun
 ## Run
 
 ```sh
-make test    # all 24 gates, ~4 min (the table is tools/run_tests.sh; wall alone is ~3 min)
+make test    # all 24 gates on C --native, seconds (the table is tools/run_tests.sh; MODE=--interpret for bytecode)
+make check   # compile-check src/corpusgen.loft and src/houseshot.loft
 make shot    # contact sheet -> /tmp/house12.png
 ```
 
-**THE TOOLCHAIN IS THE *INSTALLED* LOFT — `--path /usr/local/share/loft/`, NEVER `../loft`.**
-`--path` is not just a search path: loft reads its **codegen support** from it, while the code it
-generates links the **installed** `libloft.rlib`. Pointing it at the `../loft` working tree pairs a
-live source with a stale rlib, and they drift the moment loft is edited without being reinstalled.
-On 2026-07-24 that killed every gate touching `hex_field` in rustc (*"cannot find function
-`op_eq_text`"*) — including gates nobody had touched — and a cached `.so` had been masking it until
-a new gate forced a rebuild. **hexbody is a consumer of loft; it tracks loft's releases, not its
-desk.** To test against an unreleased toolchain, reinstall it first, then
-`make test LOFT_PATH=../loft/`.
+**hexbody is a consumer of loft; it tracks loft's releases, not its desk.** To test against an
+unreleased toolchain, pass `make test LOFT=/path/to/loft`.
 
-**THE `hex_*` FAMILY COMPILES FROM THE REGISTRY** — `loft.toml` declares each library at its first
-`pub` release (loft C140) and `loft.lock` pins it, like `graphics`/`glb`/`mesh3d`.  **Two sibling
-working trees still feed the gates as DATA, and neither is pinned:** `../loft-libs-world`, whose
-*source* `tests/scale.loft` and `tests/scope.loft` scan, and **`../moros`**, whose *source*
-`tests/palette.loft` reads because `L13` makes it the schema of record. So:
+**THE `hex_*` FAMILY COMPILES FROM THE REGISTRY** — `loft.toml` declares each library and
+`loft.lock` pins it, like `graphics`/`glb`/`mesh3d`.  **Two sibling working trees still feed the
+gates as DATA, and neither is pinned:** `../loft-libs-world`, whose *source* `tests/scale.loft` and
+`tests/scope.loft` scan, and **`../moros`**, whose *source* `tests/palette.loft` reads because `L13`
+makes it the schema of record. So:
 
 - **keep `../loft-libs-world` on `main`, at the locked releases** — the scans read that tree, not
   the registry copy the gates run.
@@ -439,9 +432,4 @@ A measurement cannot overturn any of these. They bound the design.
   Closing a crack by moving geometry is the forbidden fix.
 - **Jank is not licence for nondeterminism.** `L7`/`I9` need byte-identical replay, so seam error
   and arbitration must be deterministic functions of their inputs.
-- **Three loft defects this project filed are FIXED and verified on 2026.7.2** — H4 (inline struct
-  in an argument list), H5 (binary op with two forward-declared operands), H6 (a file read
-  invalidating a live `list_dir`). Reproducers re-run green; loft even carries a guard test for H6.
-  The workarounds in the tree (hoisted structs, helpers above callers, snapshotting a listing) are
-  kept as ordinary style, **not** as warnings — do not re-derive them as constraints.
 - **Every gate carries a control that must fire.** A check that cannot go red is not a check.

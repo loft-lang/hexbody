@@ -20,8 +20,7 @@
 // move is to look at the diff and decide whether the change is intended — not to regenerate and
 // move on. That is the whole value of the corpus.
 //
-//     loft --interpret --path ../loft/ --lib ../loft/lib/ --lib src/ \
-//          src/corpusgen.loft
+//     loft --native --lib src/ src/corpusgen.loft
 use hex_field::*;
 use hex_form::*;
 use hex_recover::(field_exact_text, forms_a3, forms_at_level);  // not `*`: hex_recover exports a `LEVEL` of its own
@@ -42,7 +41,7 @@ fn main() {
   // rewritten compares new output against new output and always passes (`X15`).  If this level
   // already has entries, refuse: a change here is a DECISION, made by deleting the directory on
   // purpose after reading the diff.
-  existing = list_dir(dir);
+  existing = list_dir(dir) ?? [];
   nold = 0;
   for xi in 0..len(existing) { if (existing[xi] ?? "").ends_with(".t") { nold = nold + 1; } }
   if nold > 0 {

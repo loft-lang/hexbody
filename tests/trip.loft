@@ -38,9 +38,7 @@ fn main() {
   cases: vector<text> = [];
   for lv in 1..4 {
     dir = "{source_dir()}/../corpus/a{lv}";
-    // The names are collected before any file is read — listing and I/O kept apart, which
-    // reads more plainly and was once required by a loft defect (LOFT-HANDOFF H6, fixed and
-    // verified on 2026.7.2; loft now carries a guard test for it).
+    // Collect names before reading any file so listing and I/O stay apart.
     names: vector<text> = list_dir(dir) ?? [];
     picks: vector<text> = [];
     for ni in 0..len(names) {
@@ -202,8 +200,6 @@ fn main() {
   nr1 = 0;
   for ri2 in 0..n {
     rc = hexset_chunk(Q0, R0, W, H);
-    // Hoisted rather than inlined (LOFT-HANDOFF H4, fixed and verified on 2026.7.2). Kept
-    // this way because it reads plainly, not because it is required.
     rm = form_read(ts[ri2] ?? "");
     form_fill(rm, 0, 0, rc);
     rr = rebuild_indexed(idx, cands, rc);

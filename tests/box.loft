@@ -100,8 +100,6 @@ fn main() {
     bc = fresh();
     pc = fresh();
     pt = labels_new(Q0, R0, W, H);
-    // Hoisted rather than inlined — plainer to read, and it was once required by a loft
-    // defect (LOFT-HANDOFF H4, fixed and verified on 2026.7.2).
     bbx = box_new(0, 0, 5, 4, pr * 2, false);
     bpl = plan_new(0, 0, 5, 4, pr, false);
     box_fill(bbx, bc);
