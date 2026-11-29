@@ -6,17 +6,32 @@
 # success. The marker is grepped, not the exit code: a loft program that fails a check
 # still exits 0, so the marker IS the pass/fail signal.
 #
-# Args: $1 = loft binary   $2 = loft flags (word-split: --path/--lib …)
+# Args: [$1 = loft binary] [$2 = loft flags (word-split: --path/--lib …)] [$3 = mode flag]
+# Or standalone: ./tools/run_tests.sh [--interpret|--native|--ship]
+# Env overrides: MODE=--interpret (or GATE_NO_NATIVE=1 -> --interpret); default is --native.
 set -u
 trim() { local s="$1"; s="${s#"${s%%[![:space:]]*}"}"; printf '%s' "${s%"${s##*[![:space:]]}"}"; }
-LOFT="$(trim "${1:?loft binary required}")"
-FLAGS="${2-}"
+if [ "${1-}" = "--interpret" ] || [ "${1-}" = "--native" ] || [ "${1-}" = "--ship" ]; then
+  MODE="$1"
+  LOFT="${LOFT:-loft}"
+  FLAGS="${FLAGS:---lib src/}"
+else
+  LOFT="$(trim "${1:-${LOFT:-loft}}")"
+  FLAGS="${2---lib src/}"
+  if [ -n "${3-}" ]; then
+    MODE="$3"
+  elif [ -n "${GATE_NO_NATIVE:-}" ]; then
+    MODE="--interpret"
+  else
+    MODE="${MODE:---native}"
+  fi
+fi
 
 # run <src-file> <ok-marker> <log> <fail-text> <label>
 run() {
   echo "  $5"
   # shellcheck disable=SC2086  # FLAGS must word-split into --path/--lib
-  "$LOFT" --interpret $FLAGS "$1" | tee "$3"
+  "$LOFT" "$MODE" $FLAGS "$1" | tee "$3"
   grep -q "$2" "$3" || { echo "    FAIL: $4"; exit 1; }
 }
 
@@ -29,7 +44,7 @@ run() {
 run_red() {
   echo "  $5"
   # shellcheck disable=SC2086
-  "$LOFT" --interpret $FLAGS "$1" | tee "$4"
+  "$LOFT" "$MODE" $FLAGS "$1" | tee "$4"
   if grep -q "$3" "$4"; then
     echo "    FAIL: this gate is GREEN — move its row from run_red into the table"; exit 1
   fi

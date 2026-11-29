@@ -10,10 +10,11 @@
 // EVERY GATE HERE HAS A CONTROL THAT MUST FIRE.  A gate without a demonstrated failure
 // mode does not count — and two of the obvious ones cannot see the fault they sit next
 // to (see gates 2 and 5).
-use hex_field;
-use hex_way;
-use hex_roof;
-use hex_draw;
+use hex_field::*;
+use hex_way::*;
+use hex_roof::*;
+use hex_draw::*;
+use hex_form::*;
 
 const Q0 = -20;
 const R0 = -20;
@@ -39,13 +40,8 @@ fn move_r(q: integer, r: integer, n: integer, m: boolean) -> integer {
 
 // A world mirror is W.R(t) = R(-t).W, so the SPEC rotation for the mirrored
 // comparison is -n, not n.
-// The explicit `return` is a WORKAROUND, not a style choice: `%` as the tail expression
-// of an if-branch in an integer-returning fn makes the native generator emit `as i8` and
-// rustc rejects it (E0308, expected i64 found i8). Interpreter is fine; --native will not
-// compile. An early `return` sidesteps it. Repro: LOFT-HANDOFF.md -> N1.
 fn spec_rot(n: integer, m: boolean) -> integer {
-  if m { return ((-n) % 6 + 6) % 6; }
-  n
+  if m { ((-n) % 6 + 6) % 6 } else { n }
 }
 
 fn main() {

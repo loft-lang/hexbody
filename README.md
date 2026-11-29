@@ -117,21 +117,19 @@ migrates on its own schedule via the handoff. `housedraw`/`houseshot` were hexbo
 ## Run
 
 ```sh
-make test    # all 23 headless gates in tests/, ~4 min — the table is tools/run_tests.sh
+make test    # all 24 headless gates in tests/ (--native; MODE=--interpret for bytecode)
+make check   # compile-check the standalone tools in src/
 make shot    # render the contact sheet -> /tmp/house12.png
 ```
 
 Gates live in **`tests/`**, modules in `src/`; the `Makefile` passes `--lib src/` so a gate can
 `use` them.
 
-**The toolchain is the *installed* loft** (`--path /usr/local/share/loft/`), not the `../loft`
-working tree: loft reads its codegen support from `--path` while the code it generates links the
-*installed* rlib, so aiming it at a live tree pairs a new source with a stale library — which broke
-every `hex_field` gate on 2026-07-24. hexbody consumes loft releases, not loft's desk. Override
-with `make test LOFT_PATH=../loft/` after reinstalling, if you mean to test an unreleased one.
+**hexbody consumes loft releases, not loft's desk.** Override with `make test LOFT=/path/to/loft`
+if you mean to test against an unreleased toolchain.
 
-**Two sibling working trees still feed the gates and neither is pinned:** the `hex_field` family at
-`../loft-libs-world`, and **`../moros`** — whose source `tests/palette.loft` reads directly, because
-`SPEC` **L13** makes moros's voxel the storage of record. `--lib` reads the **working tree**, so
-confirm `loft-libs-world` is on branch `dev` before debugging anything strange; the palette gate
-prints which moros revision it read, but cannot see whether that tree is dirty.
+The `hex_*` family compiles from the registry (`loft.toml` + `loft.lock`). **Two sibling working
+trees still feed the gates as data, and neither is pinned:** `../loft-libs-world`, whose source
+`tests/scale.loft` and `tests/scope.loft` scan (keep it on `main`, at the locked releases), and
+**`../moros`** — whose source `tests/palette.loft` reads directly, because `SPEC` **L13** makes
+moros's voxel the storage of record. The palette gate prints which moros revision it read, but cannot see whether that tree is dirty.
